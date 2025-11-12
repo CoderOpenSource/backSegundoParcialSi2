@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 13px;
+      color: #333;
+      margin: 0;
+      padding: 20px;
+    }
+    header {
+      background-color: #2C3E50;
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      border-radius: 8px 8px 0 0;
+    }
+    h1 { margin: 0; font-size: 22px; }
+
+    .empresa, .info, .resumen {
+      margin-top: 16px;
+      background-color: #f8f8f8;
+      padding: 14px;
+      border-radius: 6px;
+    }
+    .empresa p, .info p { margin: 4px 0; }
+
+    .info-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 24px;
+    }
+    .info-grid > div { flex: 1 1 45%; }
+
+    table.tabla {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 18px;
+      table-layout: fixed;
+    }
+    .tabla th, .tabla td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      vertical-align: middle;
+      word-wrap: break-word;
+    }
+    .tabla th {
+      background-color: #34495E;
+      color: white;
+      font-size: 12px;
+    }
+    .tabla td img {
+      height: 40px;
+      border-radius: 4px;
+      display: block;
+      margin: auto;
+    }
+    .tabla tbody tr:nth-child(even) { background-color: #f2f2f2; }
+
+    .totales {
+      margin-top: 16px;
+      width: 100%;
+    }
+    .totales td {
+      padding: 6px 8px;
+    }
+    .totales .label {
+      text-align: right;
+      color: #555;
+    }
+    .totales .value {
+      text-align: right;
+      font-weight: bold;
+      color: #2C3E50;
+      width: 160px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      background: #8e44ad;
+      vertical-align: middle;
+    }
+    footer {
+      margin-top: 26px;
+      text-align: center;
+      font-size: 11px;
+      color: #888;
+      border-top: 1px solid #ccc;
+      padding-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Factura {{ factura.numero_factura }}</h1>
+  </header>
+
+  <div class="empresa">
+    <p><strong>SmartCart POS 🛒</strong></p>
+    <p>Av. Principal, Zona Central</p>
+    <p>Email: soporte@smartcart.com</p>
+    <p>Tel: +591 78912345</p>
+  </div>
+
+  <div class="info">
+    <div class="info-grid">
+      <div><strong>Cliente:</strong> {{ venta.usuario.get_full_name }}</div>
+      <div><strong>CI/NIT:</strong> {{ venta.usuario.ci }}</div>
+      <div><strong>Dirección:</strong> {{ venta.usuario.direccion }}</div>
+      <div><strong>Fecha de emisión:</strong> {{ factura.fecha_emision|date:"d/m/Y H:i" }}</div>
+    </div>
+  </div>
+
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th style="width: 70px;">Imagen</th>
+        <th>Producto</th>
+        <th style="width: 70px;">Cantidad</th>
+        <th style="width: 110px;">Precio Unit. (Bs)</th>
+        <th style="width: 120px;">Subtotal (Bs)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in detalles %}
+        <tr>
+          <td>
+            {% if item.imagen_url %}
+              <img src="{{ item.imagen_url }}" alt="{{ item.producto.nombre }}">
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>{{ item.producto.nombre }}</td>
+          <td style="text-align:center;">{{ item.cantidad }}</td>
+          <td style="text-align:right;">{{ item.precio_unitario|floatformat:2 }}</td>
+          <td style="text-align:right;">{{ item.subtotal_linea|floatformat:2 }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totales">
+    <tr>
+      <td class="label">Subtotal items:</td>
+      <td class="value">{{ subtotal_items|floatformat:2 }} Bs</td>
+    </tr>
+
+    {% if uso_cupon and descuento_cupon and descuento_cupon|floatformat:2 != "0.00" %}
+      <tr>
+        <td class="label">
+          Cupón aplicado:
+          <span class="tag">
+            {{ cupon.codigo }}
+            {% if cupon.tipo == 'percent' %} • {{ cupon.valor|floatformat:0 }}% OFF
+            {% elif cupon.tipo == 'fixed' %} • {{ cupon.valor|floatformat:2 }} Bs
+            {% elif cupon.tipo == 'shipping' %} • Envío
+            {% endif %}
+          </span>
+        </td>
+        <td class="value" style="color:#27ae60;">− {{ descuento_cupon|floatformat:2 }} Bs</td>
+      </tr>
+    {% endif %}
+
+    <tr>
+      <td class="label">Total:</td>
+      <td class="value">{{ total_final|floatformat:2 }} Bs</td>
+    </tr>
+  </table>
+
+  <div class="resumen">
+    <p><strong>Método de pago:</strong> {{ venta.tipo_pago.nombre }}</p>
+    <p><strong>Referencia:</strong> {{ venta.referencia_pago|default:"—" }}</p>
+    {% if uso_cupon %}
+      <p>
+        <strong>Detalle cupón:</strong>
+        Código <strong>{{ cupon.codigo }}</strong> |
+        Tipo: {% if cupon.tipo == 'percent' %}% OFF{% elif cupon.tipo == 'fixed' %}Monto{% else %}Envío{% endif %}
+        {% if cupon.valor %}| Valor: {{ cupon.valor }}{% endif %}
+      </p>
+    {% endif %}
+  </div>
+
+  <footer>
+    Gracias por su compra 💙<br>
+    Factura generada automáticamente por SmartCart POS.
+  </footer>
+
+</body>
+</html>
